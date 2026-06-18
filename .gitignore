@@ -1,0 +1,18 @@
+# dependencies
+node_modules/
+
+# local secrets/config
+.env
+.env.*
+!.env.example
+
+# runtime/logs/backups
+logs/
+*.log
+backups/
+
+# generated artifacts
+coverage/
+dist/
+build/
+.DS_Store

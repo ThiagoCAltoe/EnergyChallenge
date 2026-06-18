@@ -1,0 +1,46 @@
+-- Minimal local development schema for Energy Challenge.
+-- The public schema uses generic item tracking and per-user settings.
+
+-- PostgreSQL authentication database
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- MySQL challenge database
+CREATE TABLE IF NOT EXISTS registros (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  data DATE NOT NULL,
+  used_item TINYINT(1) NOT NULL DEFAULT 0,
+  quantidade INT NOT NULL DEFAULT 0,
+  economizado DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uniq_user_day (user_id, data)
+);
+
+CREATE TABLE IF NOT EXISTS metas (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  nome VARCHAR(160) NOT NULL,
+  descricao TEXT NULL,
+  valor_alvo DECIMAL(10,2) NOT NULL,
+  icone VARCHAR(16) NOT NULL DEFAULT '🎯',
+  mensal TINYINT(1) NOT NULL DEFAULT 1,
+  concluida TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_metas_user (user_id)
+);
+
+CREATE TABLE IF NOT EXISTS user_settings (
+  user_id VARCHAR(64) NOT NULL PRIMARY KEY,
+  item_price DECIMAL(10,2) NOT NULL,
+  language VARCHAR(8) NOT NULL DEFAULT 'en',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);

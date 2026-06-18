@@ -1,0 +1,31 @@
+{
+  "name": "energy-challenge",
+  "version": "1.0.0",
+  "description": "A bilingual energy drink challenge app for turning skipped purchases into goals and streaks.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "check": "node --check server.js && npm test"
+  },
+  "keywords": [
+    "habit-tracker",
+    "challenge",
+    "streaks",
+    "goals",
+    "open-source"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "dotenv": "^17.4.2",
+    "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.6.0",
+    "pg": "^8.20.0"
+  }
+}

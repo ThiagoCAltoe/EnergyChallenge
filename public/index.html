@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Energy Challenge</title>
+
+<!-- PWA / iOS -->
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Energy Challenge">
+<link rel="apple-touch-icon" href="/icon.svg">
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0a0a;--surface:#141414;--surface2:#1c1c1c;--border:#252525;
+  --green:#00c864;--green-dim:#008c46;--green-glow:rgba(0,200,100,.13);
+  --red:#ff4d4d;--red-glow:rgba(255,77,77,.1);
+  --text:#f0f0f0;--muted:#666;--dim:#999;
+  --radius:16px;--radius-sm:10px;--nav:68px;
+}
+html,body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;height:100%;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+
+/* ── LOGIN ── */
+#login-screen{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px}
+#login-screen.hidden{display:none}
+.login-logo{width:80px;height:80px;background:#111;border:1px solid #1f1f1f;border-radius:22px;display:flex;align-items:center;justify-content:center;margin-bottom:24px}
+.login-logo img{width:52px;height:52px}
+.login-title{font-size:26px;font-weight:900;letter-spacing:-.5px;margin-bottom:6px}
+.login-sub{font-size:13px;color:var(--muted);margin-bottom:36px}
+.login-form{width:100%;max-width:360px}
+.login-input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;color:var(--text);font-size:16px;outline:none;margin-bottom:12px;transition:border-color .2s;-webkit-appearance:none}
+.login-input:focus{border-color:var(--green)}
+.login-btn{width:100%;background:var(--green);color:#000;border:none;border-radius:12px;padding:16px;font-size:16px;font-weight:800;cursor:pointer;margin-top:4px;transition:opacity .2s}
+.login-btn:active{opacity:.85}
+.login-btn:disabled{opacity:.5;cursor:wait}
+.login-err{color:var(--red);font-size:13px;text-align:center;margin-top:10px;min-height:20px}
+
+/* ── APP ── */
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+#app.hidden{display:none}
+.hdr{padding:14px 18px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:20}
+.hdr-logo{display:flex;align-items:center;gap:10px}
+.hdr-icon{width:36px;height:36px;background:#111;border:1px solid #1f1f1f;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.hdr-icon img{width:22px;height:22px}
+.hdr-name{font-size:16px;font-weight:800;letter-spacing:-.3px}
+.hdr-sub{font-size:10px;color:var(--muted);margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.hdr-total-lbl{font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;text-align:right}
+.hdr-total-val{font-size:20px;font-weight:900;color:var(--green);letter-spacing:-1px;text-align:right}
+.btn-logout{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px;-webkit-tap-highlight-color:transparent}
+.btn-lang{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--dim);font-size:11px;font-weight:800;letter-spacing:.4px;cursor:pointer;padding:7px 9px;-webkit-tap-highlight-color:transparent}
+.login-lang{position:absolute;top:18px;right:18px}
+
+.content{flex:1;overflow-y:auto;padding:14px 14px calc(var(--nav) + 14px)}
+.tab{display:none}.tab.active{display:block}
+
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;height:var(--nav);background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:100}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;color:var(--muted);transition:color .2s;border:none;background:none;-webkit-tap-highlight-color:transparent;padding:0}
+.nav-btn.active{color:var(--green)}
+.nav-btn svg{width:22px;height:22px}
+.nav-lbl{font-size:10px;font-weight:600}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px}
+.card-sm{padding:14px 16px}
+.hero{background:linear-gradient(135deg,#0b1f13 0%,#141414 55%);border-color:#1a3528;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40%;right:-15%;width:220px;height:220px;background:radial-gradient(circle,rgba(0,200,100,.07) 0%,transparent 70%);pointer-events:none}
+.hero-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.hero-amount{font-size:52px;font-weight:900;color:var(--green);line-height:1;letter-spacing:-2px;text-shadow:0 0 40px rgba(0,200,100,.25)}
+.hero-meta{display:flex;gap:24px;margin-top:14px}
+.hero-meta-val{font-size:22px;font-weight:800}
+.hero-meta-lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:1px}
+.streak-badge{display:inline-flex;align-items:center;gap:5px;background:var(--green-glow);border:1px solid var(--green-dim);border-radius:100px;padding:5px 12px;font-size:12px;font-weight:700;color:var(--green);margin-top:12px}
+.share-card{background:linear-gradient(135deg,#101010 0%,#0b1710 100%);border-color:#1a3528;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.share-copy{min-width:0}
+.share-title{font-size:15px;font-weight:800;margin-bottom:4px}
+.share-desc{font-size:12px;color:var(--muted);line-height:1.45}
+.btn-share{border:none;border-radius:12px;background:var(--green);color:#001006;padding:12px 14px;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:7px;flex-shrink:0}
+.btn-share:active{opacity:.85;transform:scale(.98)}
+.share-preview-wrap{display:flex;justify-content:center;margin-bottom:14px}
+.share-preview{width:min(100%,260px);aspect-ratio:4/5;border-radius:18px;border:1px solid #21452f;background:#07100b;box-shadow:0 12px 40px rgba(0,0,0,.28);object-fit:cover}
+.share-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+.today-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:14px;font-weight:700}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-day{border:none;border-radius:14px;padding:20px 10px;font-size:13px;font-weight:700;cursor:pointer;transition:transform .12s;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;gap:8px;line-height:1.3;width:100%}
+.btn-day:active{transform:scale(.96)}
+.btn-day .ico{font-size:30px}
+.btn-ok{background:var(--green-glow);border:1.5px solid var(--green);color:var(--green)}
+.btn-ng{background:var(--red-glow);border:1.5px solid rgba(255,77,77,.3);color:var(--muted)}
+.status-row{display:flex;align-items:center;gap:12px}
+.status-ico{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0}
+.sico-green{background:var(--green-glow);border:1.5px solid var(--green)}
+.sico-red{background:var(--red-glow);border:1.5px solid var(--red)}
+.status-title{font-size:16px;font-weight:800}
+.sc-green{color:var(--green)}.sc-red{color:var(--red)}
+.status-desc{font-size:12px;color:var(--muted);margin-top:3px}
+.btn-edit{background:none;border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--muted);font-size:12px;cursor:pointer;margin-top:12px;width:100%}
+
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 10px;text-align:center}
+.stat-val{font-size:24px;font-weight:900}
+.stat-lbl{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.3}
+
+.prog-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.prog-title{font-size:13px;font-weight:700}
+.prog-pct{font-size:20px;font-weight:900;color:var(--green)}
+.prog-bar{height:9px;background:var(--surface2);border-radius:100px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--green-dim),var(--green));border-radius:100px;transition:width .7s ease;min-width:0}
+.prog-fill.full{background:linear-gradient(90deg,#00c864,#39ff88)}
+.prog-foot{display:flex;justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted)}
+
+/* ── CALENDAR ── */
+.month-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.mnav-btn{width:36px;height:36px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text);font-size:18px;-webkit-tap-highlight-color:transparent}
+.mnav-title{font-size:15px;font-weight:800;text-transform:capitalize}
+.cal-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-head{text-align:center;font-size:9px;font-weight:700;color:var(--muted);padding:4px 0;text-transform:uppercase}
+.cal-day{aspect-ratio:1;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;-webkit-tap-highlight-color:transparent}
+.cal-day:not(.future){cursor:pointer}
+.cal-day.future{color:var(--border)}
+.cal-day.no-rec{background:var(--surface2);color:var(--muted)}
+.cal-day.ok{background:rgba(0,200,100,.15);color:var(--green)}
+.cal-day.ng{background:rgba(255,77,77,.13);color:var(--red)}
+.cal-day.is-today{outline:1.5px solid var(--green-dim);outline-offset:-1px}
+.cal-dot{width:4px;height:4px;border-radius:50%;margin-top:2px}
+.cal-day.ok .cal-dot{background:var(--green)}.cal-day.ng .cal-dot{background:var(--red)}
+
+.legend{display:flex;gap:14px;margin-bottom:14px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted)}
+.leg-dot{width:8px;height:8px;border-radius:2px}
+.leg-green{background:rgba(0,200,100,.4)}.leg-red{background:rgba(255,77,77,.4)}.leg-gray{background:var(--surface2)}
+
+.hist-list{}
+.hist-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hist-item:last-child{border-bottom:none}
+.hist-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.hd-green{background:var(--green)}.hd-red{background:var(--red)}.hd-gray{background:var(--border)}
+.hist-info{flex:1;min-width:0}
+.hist-date{font-size:13px;font-weight:700}
+.hist-status{font-size:11px;color:var(--muted);margin-top:1px}
+.hist-val{font-size:14px;font-weight:800;color:var(--green);flex-shrink:0}
+.hist-val.zero{color:var(--muted)}
+
+/* ── GOALS ── */
+.goal-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:10px;position:relative}
+.goal-card.done{opacity:.55;border-color:var(--green-dim)}
+.goal-hdr{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px;padding-right:64px}
+.goal-ico{font-size:28px;line-height:1;flex-shrink:0}
+.goal-name-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.goal-name{font-size:15px;font-weight:800;line-height:1.2}
+.default-badge{background:rgba(0,200,100,.1);border:1px solid var(--green-dim);border-radius:100px;padding:2px 8px;font-size:10px;font-weight:700;color:var(--green);white-space:nowrap;flex-shrink:0}
+.goal-desc{font-size:11px;color:var(--muted);margin-top:3px}
+.goal-actions{position:absolute;top:12px;right:12px;display:flex;gap:6px}
+.btn-ico{width:30px;height:30px;border:1px solid var(--border);border-radius:8px;background:var(--surface2);color:var(--dim);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;-webkit-tap-highlight-color:transparent}
+.goal-prog-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.goal-saved{font-size:22px;font-weight:900;color:var(--green)}
+.goal-target{font-size:13px;color:var(--dim);font-weight:600}
+.goal-foot{display:flex;justify-content:space-between;margin-top:6px;font-size:11px;color:var(--muted)}
+.goal-complete-btn{width:100%;margin-top:12px;background:var(--green-glow);border:1px solid var(--green);border-radius:10px;padding:10px;color:var(--green);font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:calc(var(--nav) + 14px);right:max(14px,calc(50vw - 240px + 14px));width:52px;height:52px;background:var(--green);border-radius:50%;border:none;color:#000;font-size:26px;cursor:pointer;display:none;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(0,200,100,.35);transition:transform .12s;z-index:50;-webkit-tap-highlight-color:transparent;line-height:1}
+.fab:active{transform:scale(.94)}
+
+/* ── MODAL ── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s}
+.overlay.open{opacity:1;pointer-events:all}
+.sheet{background:var(--surface);border-radius:22px 22px 0 0;padding:6px 18px 40px;width:100%;max-width:480px;transform:translateY(16px);transition:transform .22s}
+.overlay.open .sheet{transform:translateY(0)}
+.handle{width:36px;height:4px;background:var(--border);border-radius:100px;margin:10px auto 18px}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:18px}
+.form-grp{margin-bottom:14px}
+.form-lbl{font-size:12px;color:var(--muted);margin-bottom:6px;display:block;font-weight:600}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;color:var(--text);font-size:15px;outline:none;transition:border-color .2s;-webkit-appearance:none}
+.form-input:focus{border-color:var(--green)}
+.icon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+.icon-opt{aspect-ratio:1;border:1.5px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent}
+.icon-opt.sel{border-color:var(--green);background:var(--green-glow)}
+.btn-primary{width:100%;background:var(--green);color:#000;border:none;border-radius:var(--radius);padding:16px;font-size:16px;font-weight:800;cursor:pointer;margin-top:8px;-webkit-tap-highlight-color:transparent}
+.btn-primary:active{opacity:.85}
+.btn-cancel{width:100%;background:none;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:12px;margin-top:4px}
+
+/* ── QTY PICKER ── */
+.qty-row{display:flex;align-items:center;justify-content:center;gap:24px;padding:20px 0}
+.qty-btn{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-size:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;line-height:1}
+.qty-val{font-size:52px;font-weight:900;color:var(--red);min-width:70px;text-align:center;line-height:1}
+.qty-cost{text-align:center;color:var(--muted);font-size:13px;margin-bottom:8px}
+.qty-cost span{color:var(--red);font-weight:800}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:calc(var(--nav) + 14px);left:50%;transform:translateX(-50%) translateY(8px);background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:10px 22px;font-size:13px;font-weight:600;z-index:400;opacity:0;transition:all .28s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{border-color:var(--green);color:var(--green)}
+.toast.err{border-color:var(--red);color:var(--red)}
+
+.sec-title{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;margin-top:4px}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}
+.empty .ei{font-size:44px;margin-bottom:12px}
+.empty p{font-size:14px;line-height:1.6}
+.tip{background:rgba(0,200,100,.04);border:1px solid rgba(0,200,100,.12);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:12px}
+.tip p{font-size:12px;color:var(--muted);line-height:1.55}
+.tip strong{color:var(--green)}
+::-webkit-scrollbar{width:0}
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOGIN ══════════ -->
+<div id="login-screen">
+  <button class="btn-lang login-lang" id="lang-login" onclick="toggleLanguage()" type="button">PT</button>
+  <div class="login-logo">
+    <img src="/icon.svg" alt="logo">
+  </div>
+  <div class="login-title" data-i18n="appTitleDecorated">Energy Challenge ⚡</div>
+  <div class="login-sub" data-i18n="tagline">Skip energy drinks, build better habits</div>
+  <div class="login-form">
+    <input class="login-input" id="l-email" type="email" inputmode="email" placeholder="Email" autocomplete="email" data-i18n-placeholder="emailPlaceholder">
+    <input class="login-input" id="l-pass"  type="password" placeholder="Password" autocomplete="current-password" data-i18n-placeholder="passwordPlaceholder">
+    <button class="login-btn" id="l-btn" onclick="doLogin()" data-i18n="loginButton">Sign in</button>
+    <div class="login-err" id="l-err"></div>
+  </div>
+</div>
+
+<!-- ══════════ APP ══════════ -->
+<div id="app" class="hidden">
+
+  <header class="hdr">
+    <div class="hdr-logo">
+      <div class="hdr-icon"><img src="/icon.svg" alt=""></div>
+      <div>
+        <div class="hdr-name" data-i18n="appTitle">Energy Challenge</div>
+        <div class="hdr-sub" id="hdr-user" data-i18n="tagline">Skip energy drinks, build better habits</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <button class="btn-lang" id="lang-app" onclick="toggleLanguage()" type="button">PT</button>
+      <div>
+        <div class="hdr-total-lbl" data-i18n="totalSavedLabel">Total saved</div>
+        <div class="hdr-total-val" id="hdr-total">—</div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()" title="Sign out" data-i18n-title="logoutTitle">↩</button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- ── HOME ── -->
+    <div id="tab-home" class="tab active">
+      <div class="card hero">
+        <div class="hero-lbl" data-i18n="totalSavedLabel">Total saved</div>
+        <div class="hero-amount" id="hero-total">$0.00</div>
+        <div class="hero-meta">
+          <div><div class="hero-meta-val" id="h-dias">0</div><div class="hero-meta-lbl" data-i18n="daysWithoutItem">Days without energy drinks</div></div>
+          <div><div class="hero-meta-val" id="h-items">0</div><div class="hero-meta-lbl" data-i18n="itemsConsumed">Energy drinks consumed</div></div>
+        </div>
+        <div class="streak-badge">🔥 <span id="h-streak">0</span> <span id="h-streak-label" data-i18n="streakSuffix">days in a row without energy drinks</span></div>
+      </div>
+
+      <div class="card share-card">
+        <div class="share-copy">
+          <div class="share-title" data-i18n="shareProgressTitle">Share progress</div>
+          <div class="share-desc" data-i18n="shareProgressDesc">Generate an image with your streak and a post for X/Twitter.</div>
+        </div>
+        <button class="btn-share" onclick="openShareModal()">↗ <span data-i18n="shareButton">Share</span></button>
+      </div>
+
+      <div class="card" id="today-card">
+        <div class="today-lbl">📅 <span data-i18n="today">Today</span> — <span id="today-label"></span></div>
+        <div id="today-content"></div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-val" id="s-streak">0</div><div class="stat-lbl" data-i18n="currentStreak">Current streak</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-best">0</div><div class="stat-lbl" data-i18n="bestStreak">Best streak</div></div>
+        <div class="stat-card"><div class="stat-val" id="s-dias">0</div><div class="stat-lbl" data-i18n="daysWithoutItem">Days without energy drinks</div></div>
+      </div>
+
+      <div class="card">
+        <div class="prog-hdr">
+          <div>
+            <div class="prog-title" data-i18n="monthProgress">Month progress</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px" id="prog-meta-name">Goal: — / month</div>
+          </div>
+          <div class="prog-pct" id="prog-pct">0%</div>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+        <div class="prog-foot">
+          <span id="prog-vals">$0.00 saved</span>
+          <span id="prog-rest">— remaining</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── HISTORY ── -->
+    <div id="tab-history" class="tab">
+      <div class="month-nav">
+        <button class="mnav-btn" onclick="changeMonth(-1)">‹</button>
+        <div class="mnav-title" id="mnav-title"></div>
+        <button class="mnav-btn" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="legend">
+        <div class="leg-item"><div class="leg-dot leg-green"></div><span data-i18n="legendWithoutItem">Without energy drink</span></div>
+        <div class="leg-item"><div class="leg-dot leg-red"></div><span data-i18n="legendWithItem">Had energy drink</span></div>
+        <div class="leg-item"><div class="leg-dot leg-gray"></div><span data-i18n="notRecorded">Not recorded</span></div>
+      </div>
+      <div class="cal-wrap"><div class="cal-grid" id="cal-grid"></div></div>
+      <div class="card card-sm" style="margin-bottom:0"><div class="hist-list" id="hist-list"></div></div>
+    </div>
+
+    <!-- ── GOALS ── -->
+    <div id="tab-goals" class="tab">
+      <div class="card card-sm" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px" data-i18n="thisMonth">This month</div>
+            <div style="font-size:28px;font-weight:900;color:var(--green);margin-top:2px" id="g-mes">$0.00</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px" id="g-mes-sub">of — / month</div>
+          </div>
+          <div style="font-size:38px">🎯</div>
+        </div>
+      </div>
+      <div class="card card-sm">
+        <div class="prog-title" data-i18n="settingsTitle">Challenge settings</div>
+        <label class="form-lbl" for="settings-item-price" data-i18n="itemValue">Item value</label>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center">
+          <input class="form-input" id="settings-item-price" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="5">
+          <button class="btn-primary" style="margin-top:0;padding:12px 14px;border-radius:10px" onclick="saveSettings()" data-i18n="saveSettings">Save</button>
+        </div>
+        <div class="goal-desc" style="margin-top:8px" data-i18n="settingsHint">Used for new saved-day records and remaining-day estimates.</div>
+      </div>
+      <div id="goals-list"></div>
+    </div>
+
+  </div><!-- /content -->
+
+  <nav class="nav">
+    <button class="nav-btn active" data-tab="home" onclick="goTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+      <span class="nav-lbl" data-i18n="homeTab">Home</span>
+    </button>
+    <button class="nav-btn" data-tab="history" onclick="goTab('history')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span class="nav-lbl" data-i18n="historyTab">History</span>
+    </button>
+    <button class="nav-btn" data-tab="goals" onclick="goTab('goals')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      <span class="nav-lbl" data-i18n="goalsTab">Goals</span>
+    </button>
+  </nav>
+
+  <button class="fab" id="fab" onclick="openGoalModal()">+</button>
+</div>
+
+<!-- MODAL: Share -->
+<div class="overlay" id="modal-share">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="modal-title" data-i18n="shareModalTitle">Share challenge ↗</div>
+    <div class="share-preview-wrap">
+      <img class="share-preview" id="share-preview" alt="Energy Challenge share image" data-i18n-alt="sharePreviewAlt">
+    </div>
+    <div class="tip">
+      <p id="share-text">14 days without energy drinks. $70 saved on Energy Challenge.</p>
+    </div>
+    <div class="share-actions">
+      <button class="btn-primary" onclick="shareChallengeImage()" data-i18n="shareButton">Share</button>
+      <button class="btn-primary" style="background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="tweetChallenge()" data-i18n="openX">Open X</button>
+    </div>
+    <button class="btn-cancel" onclick="downloadChallengeImage()" data-i18n="downloadImage">Download image</button>
+  </div>
+</div>
+
+<!-- MODAL: Quantity -->
+<div class="overlay" id="modal-qty">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="modal-title" id="qty-title">How many energy drinks today? 🥤</div>
+    <div class="qty-row">
+      <button class="qty-btn" onclick="chgQty(-1)">−</button>
+      <div class="qty-val" id="qty-val">1</div>
+      <button class="qty-btn" onclick="chgQty(1)">+</button>
+    </div>
+    <div class="qty-cost"><span data-i18n="spentToday">Spent today:</span> <span id="qty-cost">$5.00</span></div>
+    <button class="btn-primary" style="background:var(--red);color:#fff" onclick="confirmEnergyDrink()" data-i18n="confirm">Confirm</button>
+    <button class="btn-cancel" onclick="closeModal('modal-qty')" data-i18n="cancel">Cancel</button>
+  </div>
+</div>
+
+<!-- MODAL: Edit day -->
+<div class="overlay" id="modal-day">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="modal-title" id="day-title">Edit day</div>
+    <div class="tip" id="day-current" style="margin-bottom:14px"></div>
+    <div class="btn-grid">
+      <button class="btn-day btn-ok" onclick="saveEditedDay(false)"><span class="ico">💪</span><span data-i18n="noItemAction">I skipped an energy drink</span></button>
+      <button class="btn-day btn-ng" onclick="saveEditedDay(true)"><span class="ico">🥤</span><span data-i18n="hadItemAction">I had an energy drink</span></button>
+    </div>
+    <button class="btn-cancel" onclick="closeModal('modal-day')" data-i18n="cancel">Cancel</button>
+  </div>
+</div>
+
+<!-- MODAL: Goal -->
+<div class="overlay" id="modal-goal">
+  <div class="sheet">
+    <div class="handle"></div>
+    <div class="modal-title" id="goal-modal-title">New goal 🎯</div>
+    <div class="form-grp">
+      <label class="form-lbl" data-i18n="goalName">Goal name</label>
+      <input class="form-input" id="g-nome" type="text" placeholder="Ex: running shoes, therapy fund, trip..." data-i18n-placeholder="goalNamePlaceholder">
+    </div>
+    <div class="form-grp">
+      <label class="form-lbl" data-i18n="goalValue">Monthly target value</label>
+      <input class="form-input" id="g-valor" type="number" inputmode="decimal" placeholder="150">
+    </div>
+    <div class="form-grp">
+      <label class="form-lbl" data-i18n="goalIcon">Icon</label>
+      <div class="icon-grid" id="icon-grid"></div>
+    </div>
+    <button class="btn-primary" onclick="saveGoal()" data-i18n="saveGoal">Save goal</button>
+    <button class="btn-cancel" onclick="closeModal('modal-goal')" data-i18n="cancel">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API   = '/api';
+const ICONS = ['🎯','👟','✈️','🎓','🎮','📱','💻','🎸','🚗','🏠','💰','🎁','🌴','⌚','🏋️','🍕','🎵','📚'];
+const DEFAULT_ITEM_PRICE = 5;
+const DEFAULT_META = 150;
+const LANG_KEY = 'dm_lang';
+const SUPPORTED_LANGS = ['en', 'pt'];
+
+const I18N = {
+  en: {
+    appTitle: 'Energy Challenge',
+    appTitleDecorated: 'Energy Challenge ⚡',
+    tagline: 'Skip energy drinks, build better habits',
+    languageSwitch: 'PT',
+    emailPlaceholder: 'Email',
+    passwordPlaceholder: 'Password',
+    loginButton: 'Sign in',
+    loginLoading: 'Signing in...',
+    loginRequired: 'Enter email and password',
+    loginInvalid: 'Invalid email or password',
+    connectionError: 'Connection error',
+    logoutTitle: 'Sign out',
+    totalSavedLabel: 'Total saved',
+    daysWithoutItem: 'Days without energy drinks',
+    itemsConsumed: 'Energy drinks consumed',
+    streakSuffix: 'days in a row without energy drinks',
+    shareProgressTitle: 'Share progress',
+    shareProgressDesc: 'Generate an image with your streak and a post for X/Twitter.',
+    shareButton: 'Share',
+    today: 'Today',
+    currentStreak: 'Current streak',
+    bestStreak: 'Best streak',
+    monthProgress: 'Month progress',
+    legendWithoutItem: 'Without energy drink',
+    legendWithItem: 'Had energy drink',
+    notRecorded: 'Not recorded',
+    thisMonth: 'This month',
+    homeTab: 'Home',
+    historyTab: 'History',
+    goalsTab: 'Goals',
+    shareModalTitle: 'Share challenge ↗',
+    sharePreviewAlt: 'Energy Challenge share image',
+    openX: 'Open X',
+    downloadImage: 'Download image',
+    spentToday: 'Spent today:',
+    confirm: 'Confirm',
+    cancel: 'Cancel',
+    noItemAction: 'I skipped an energy drink',
+    hadItemAction: 'I had an energy drink',
+    goalName: 'Goal name',
+    goalNamePlaceholder: 'Ex: running shoes, therapy fund, trip...',
+    goalValue: 'Monthly target value',
+    goalIcon: 'Icon',
+    saveGoal: 'Save goal',
+    settingsTitle: 'Challenge settings',
+    itemValue: 'Item value',
+    saveSettings: 'Save',
+    settingsSaved: 'Settings saved',
+    settingsHint: 'Used for new saved-day records and remaining-day estimates.',
+    itemSingular: 'energy drink',
+    itemPlural: 'energy drinks',
+    oneDay: '1 day',
+    daysCount: '{count} days',
+    oneDayStreak: '1 day in a row',
+    daysStreak: '{count} days in a row',
+    hiUser: 'Hi, {name}!',
+    goalMonthly: 'Goal: {amount} / month',
+    savedAmount: '{amount} saved',
+    remainingAmount: '{amount} remaining',
+    goalReached: '🎉 Goal reached!',
+    ofMonthlyGoal: 'of {amount} / month',
+    noTodayRecord: 'No record yet. What happened today?',
+    noItemTodayButton: 'I skipped an energy drink!',
+    hadItemTodayButton: 'I had an energy drink',
+    noItemTodayTitle: 'No energy drink today!',
+    savedTodayDesc: '+{amount} saved 🎉',
+    hadItemTodayTitle: '{count} {item} today',
+    tryAgainTomorrow: 'Tomorrow is another day. Keep going 💪',
+    editRecord: '✏️ Edit record',
+    qtyTodayTitle: 'How many {item} today? 🥤',
+    qtyDateTitle: 'How many {item} on {date}? 🥤',
+    editDateTitle: 'Edit {date}',
+    noRecordForDay: 'No record yet. Choose what happened that day.',
+    currentHadItem: 'Current record: {count} {item}.',
+    currentNoItem: 'Current record: no energy drink (+{amount}).',
+    saveError: 'Could not save',
+    onDate: 'on {date}',
+    editThisDayTitle: 'Edit this day',
+    itemRegistered: '{count} {item} registered{suffix}',
+    savedDayToast: '🎉 {amount} saved{suffix}!',
+    calendarHeads: ['S','M','T','W','T','F','S'],
+    emptyMonth: 'No records this month.',
+    historyNoItem: 'No energy drink',
+    emptyGoals: 'No goals yet.<br>Create your first goal!',
+    completed: 'Completed ✓',
+    defaultBadge: 'default',
+    thisMonthTarget: '/ {amount} this month',
+    percentReached: '{pct}% reached',
+    remainingDays: '{amount} remaining (≈{days} days)',
+    monthlyGoalComplete: '🎉 Monthly goal reached!',
+    markMonthDone: '✓ Mark month as complete',
+    newGoalTitle: 'New goal 🎯',
+    editGoalTitle: 'Edit goal',
+    goalNameRequired: 'Enter a goal name',
+    validValueRequired: 'Enter a valid value',
+    goalUpdated: 'Goal updated!',
+    goalCreated: 'Goal created! 🎯',
+    deleteGoalConfirm: 'Delete this goal?',
+    goalDeleted: 'Goal deleted',
+    monthCompleted: '🎉 Nice work! Month completed!',
+    shareTitleText: '{days} without energy drinks',
+    shareBody: 'I am {days} without energy drinks on Energy Challenge. I have saved {total}, and my current streak is {streak}.',
+    canvasDaysSingular: 'DAY WITHOUT ENERGY DRINK',
+    canvasDaysPlural: 'DAYS WITHOUT ENERGY DRINKS',
+    canvasStreak: '{streak} in the current streak',
+    canvasSaved: 'Saved',
+    canvasBest: 'Best streak',
+    canvasPersonal: 'Personal challenge',
+    canvasFooter: 'Progress every day away from the can',
+    shareFallbackToast: 'Your browser cannot share the image directly. I downloaded it so you can attach it.',
+    imageDownloaded: 'Image downloaded!',
+  },
+  pt: {
+    appTitle: 'Energy Challenge',
+    appTitleDecorated: 'Energy Challenge ⚡',
+    tagline: 'Sem energético, mais progresso',
+    languageSwitch: 'EN',
+    emailPlaceholder: 'Seu e-mail',
+    passwordPlaceholder: 'Senha',
+    loginButton: 'Entrar',
+    loginLoading: 'Entrando...',
+    loginRequired: 'Preencha e-mail e senha',
+    loginInvalid: 'E-mail ou senha incorretos',
+    connectionError: 'Erro de conexão',
+    logoutTitle: 'Sair',
+    totalSavedLabel: 'Total economizado',
+    daysWithoutItem: 'Dias sem energético',
+    itemsConsumed: 'Energéticos tomados',
+    streakSuffix: 'dias seguidos sem energético',
+    shareProgressTitle: 'Postar evolução',
+    shareProgressDesc: 'Gera uma imagem do desafio com seus dias sem energético e texto pronto pro X/Twitter.',
+    shareButton: 'Compartilhar',
+    today: 'Hoje',
+    currentStreak: 'Sequência atual',
+    bestStreak: 'Melhor sequência',
+    monthProgress: 'Progresso do mês',
+    legendWithoutItem: 'Sem energético',
+    legendWithItem: 'Com energético',
+    notRecorded: 'Não registrado',
+    thisMonth: 'Este mês',
+    homeTab: 'Início',
+    historyTab: 'Histórico',
+    goalsTab: 'Metas',
+    shareModalTitle: 'Compartilhar desafio ↗',
+    sharePreviewAlt: 'Imagem do Energy Challenge',
+    openX: 'Abrir no X',
+    downloadImage: 'Baixar imagem',
+    spentToday: 'Gasto hoje:',
+    confirm: 'Confirmar',
+    cancel: 'Cancelar',
+    noItemAction: 'Não tomei energético',
+    hadItemAction: 'Tomei energético',
+    goalName: 'Nome da meta',
+    goalNamePlaceholder: 'Ex: tenis, terapia, viagem...',
+    goalValue: 'Valor alvo por mês',
+    goalIcon: 'Ícone',
+    saveGoal: 'Salvar meta',
+    settingsTitle: 'Configurações do desafio',
+    itemValue: 'Valor do item',
+    saveSettings: 'Salvar',
+    settingsSaved: 'Configurações salvas',
+    settingsHint: 'Usado em novos registros de economia e na estimativa de dias restantes.',
+    itemSingular: 'energético',
+    itemPlural: 'energéticos',
+    oneDay: '1 dia',
+    daysCount: '{count} dias',
+    oneDayStreak: '1 dia seguido',
+    daysStreak: '{count} dias seguidos',
+    hiUser: 'Olá, {name}!',
+    goalMonthly: 'Meta: {amount} / mês',
+    savedAmount: '{amount} economizados',
+    remainingAmount: 'faltam {amount}',
+    goalReached: '🎉 Meta atingida!',
+    ofMonthlyGoal: 'de {amount} / mês',
+    noTodayRecord: 'Sem registro ainda. O que aconteceu hoje?',
+    noItemTodayButton: 'Não tomei energético!',
+    hadItemTodayButton: 'Tomei energético',
+    noItemTodayTitle: 'Sem energético hoje!',
+    savedTodayDesc: '+{amount} economizados 🎉',
+    hadItemTodayTitle: '{count} {item} hoje',
+    tryAgainTomorrow: 'Amanhã é outro dia! Você consegue 💪',
+    editRecord: '✏️ Corrigir registro',
+    qtyTodayTitle: 'Quantos {item} hoje? 🥤',
+    qtyDateTitle: 'Quantos {item} em {date}? 🥤',
+    editDateTitle: 'Editar {date}',
+    noRecordForDay: 'Sem registro ainda. Escolha o que aconteceu nesse dia.',
+    currentHadItem: 'Registro atual: {count} {item}.',
+    currentNoItem: 'Registro atual: sem energético (+{amount}).',
+    saveError: 'Erro ao salvar',
+    onDate: 'em {date}',
+    editThisDayTitle: 'Editar este dia',
+    itemRegistered: '{count} {item} registrado{suffix}',
+    savedDayToast: '🎉 +{amount} economizados{suffix}!',
+    calendarHeads: ['D','S','T','Q','Q','S','S'],
+    emptyMonth: 'Nenhum registro neste mês.',
+    historyNoItem: 'Sem energético',
+    emptyGoals: 'Nenhuma meta ainda.<br>Crie sua primeira meta!',
+    completed: 'Concluídas ✓',
+    defaultBadge: 'padrão',
+    thisMonthTarget: '/ {amount} este mês',
+    percentReached: '{pct}% atingido',
+    remainingDays: 'faltam {amount} (≈{days} dias)',
+    monthlyGoalComplete: '🎉 Meta do mês batida!',
+    markMonthDone: '✓ Marcar mês como concluído',
+    newGoalTitle: 'Nova meta 🎯',
+    editGoalTitle: 'Editar meta',
+    goalNameRequired: 'Digite um nome',
+    validValueRequired: 'Digite um valor válido',
+    goalUpdated: 'Meta atualizada!',
+    goalCreated: 'Meta criada! 🎯',
+    deleteGoalConfirm: 'Excluir esta meta?',
+    goalDeleted: 'Meta excluída',
+    monthCompleted: '🎉 Parabéns! Mês concluído!',
+    shareTitleText: '{days} sem energético',
+    shareBody: 'Estou há {days} sem energético no Energy Challenge. Já economizei {total} e minha sequência atual é de {streak}.',
+    canvasDaysSingular: 'DIA SEM ENERGÉTICO',
+    canvasDaysPlural: 'DIAS SEM ENERGÉTICO',
+    canvasStreak: '{streak} na sequência atual',
+    canvasSaved: 'Economizado',
+    canvasBest: 'Melhor seq.',
+    canvasPersonal: 'Desafio pessoal',
+    canvasFooter: 'Progresso a cada dia longe da latinha',
+    shareFallbackToast: 'Seu navegador não compartilha a imagem direto. Baixei a imagem para anexar.',
+    imageDownloaded: 'Imagem baixada!',
+  },
+};
+
+let stats = {}, todayRec = null, qtyN = 1, editGoalId = null, selIcon = '🎯';
+let goals = [], calMonth = new Date(), calRecs = {}, editDate = null;
+let itemPrice = DEFAULT_ITEM_PRICE;
+let lang = getInitialLanguage();
+
+/* ─── Helpers ─── */
+function getInitialLanguage() {
+  const saved = localStorage.getItem(LANG_KEY);
+  return SUPPORTED_LANGS.includes(saved) ? saved : 'en';
+}
+function t(key, vars = {}) {
+  const value = (I18N[lang] && I18N[lang][key]) ?? I18N.en[key] ?? key;
+  if (Array.isArray(value)) return value;
+  return String(value).replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
+}
+const locale = () => lang === 'pt' ? 'pt-BR' : 'en-US';
+const currency = () => lang === 'pt' ? 'BRL' : 'USD';
+const money = v => parseFloat(v||0).toLocaleString(locale(),{style:'currency',currency:currency()});
+const p2 = n => String(n).padStart(2,'0');
+const todayISO = () => { const d=new Date(); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; };
+const dateLabel = ds => new Date(ds+'T12:00:00').toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'long'});
+const itemName = count => count === 1 ? t('itemSingular') : t('itemPlural');
+const daysLabel = count => count === 1 ? t('oneDay') : t('daysCount', { count });
+const streakLabel = count => count === 1 ? t('oneDayStreak') : t('daysStreak', { count });
+const positiveNumber = (value, fallback = 0) => {
+  const parsed = Number.parseFloat(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+const recordSavings = rec => positiveNumber(rec?.economizado, itemPrice);
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function applyTranslations() {
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+  document.title = t('appTitle');
+  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute('content', t('appTitle'));
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-alt]').forEach(el => { el.alt = t(el.dataset.i18nAlt); });
+  document.getElementById('lang-login').textContent = t('languageSwitch');
+  document.getElementById('lang-app').textContent = t('languageSwitch');
+  const loginBtn = document.getElementById('l-btn');
+  if (!loginBtn.disabled) loginBtn.textContent = t('loginButton');
+  syncSettingsForm();
+}
+function refreshLanguage() {
+  applyTranslations();
+  if (!document.getElementById('app').classList.contains('hidden')) {
+    const u = getUser();
+    document.getElementById('hdr-user').textContent = u ? t('hiUser', { name: u.name.split(' ')[0] }) : t('tagline');
+    renderToday();
+    applyStats();
+    if (document.getElementById('tab-history').classList.contains('active')) renderCal();
+    if (goals.length) renderGoals();
+    syncSettingsForm();
+  }
+}
+function toggleLanguage() {
+  lang = lang === 'en' ? 'pt' : 'en';
+  localStorage.setItem(LANG_KEY, lang);
+  refreshLanguage();
+  saveLanguagePreference();
+}
+
+/* ─── Auth ─── */
+const getToken = () => localStorage.getItem('dm_token');
+const getUser  = () => { try { return JSON.parse(atob(getToken().split('.')[1])); } catch { return null; } }
+
+function authHeaders() {
+  return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${getToken()}` };
+}
+
+async function apiFetch(url, opts = {}) {
+  const res = await fetch(url, { ...opts, headers: { ...authHeaders(), ...(opts.headers||{}) } });
+  if (res.status === 401) { doLogout(); return null; }
+  return res;
+}
+
+async function loadSettings() {
+  const r = await apiFetch(`${API}/settings`);
+  if (r?.ok) {
+    const data = await r.json();
+    itemPrice = positiveNumber(data.itemPrice, DEFAULT_ITEM_PRICE);
+    if (SUPPORTED_LANGS.includes(data.language) && data.language !== lang) {
+      lang = data.language;
+      localStorage.setItem(LANG_KEY, lang);
+      refreshLanguage();
+    }
+  }
+  syncSettingsForm();
+}
+
+async function saveLanguagePreference() {
+  if (!getToken()) return;
+  try {
+    await apiFetch(`${API}/settings`, {
+      method: 'PUT',
+      body: JSON.stringify({ language: lang }),
+    });
+  } catch {}
+}
+
+function syncSettingsForm() {
+  const input = document.getElementById('settings-item-price');
+  if (!input || document.activeElement === input) return;
+  input.value = Number(itemPrice).toFixed(2).replace(/\.00$/, '');
+}
+
+async function saveSettings() {
+  const input = document.getElementById('settings-item-price');
+  const nextPrice = positiveNumber(input.value, 0);
+  if (!nextPrice) return toast(t('validValueRequired'), 'err');
+  const r = await apiFetch(`${API}/settings`, {
+    method: 'PUT',
+    body: JSON.stringify({ itemPrice: nextPrice, language: lang }),
+  });
+  if (!r?.ok) return toast(t('saveError'), 'err');
+  const data = await r.json();
+  itemPrice = positiveNumber(data.itemPrice, nextPrice);
+  syncSettingsForm();
+  await loadStats();
+  renderToday();
+  toast(t('settingsSaved'), 'ok');
+}
+
+/* ─── Login / Logout ─── */
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  const btn   = document.getElementById('l-btn');
+  const err   = document.getElementById('l-err');
+  err.textContent = '';
+  if (!email || !pass) { err.textContent = t('loginRequired'); return; }
+  btn.disabled = true; btn.textContent = t('loginLoading');
+  try {
+    const r = await fetch(`${API}/login`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ email, password: pass })
+    });
+    const data = await r.json();
+    if (!r.ok) { err.textContent = r.status === 401 ? t('loginInvalid') : (data.error || t('connectionError')); return; }
+    localStorage.setItem('dm_token', data.token);
+    showApp();
+  } catch { err.textContent = t('connectionError'); }
+  finally { btn.disabled = false; btn.textContent = t('loginButton'); }
+}
+
+document.getElementById('l-pass').addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
+document.getElementById('l-email').addEventListener('keydown', e => { if (e.key==='Enter') document.getElementById('l-pass').focus(); });
+
+function doLogout() {
+  localStorage.removeItem('dm_token');
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('l-pass').value = '';
+}
+
+function showApp() {
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  const u = getUser();
+  document.getElementById('hdr-user').textContent = u ? t('hiUser', { name: u.name.split(' ')[0] }) : t('tagline');
+  init();
+}
+
+/* ─── Toast ─── */
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `toast ${type} show`;
+  clearTimeout(el._t); el._t = setTimeout(() => el.className='toast', 2800);
+}
+
+/* ─── Share ─── */
+function getShareCopy() {
+  const dias = stats.daysWithoutItem || 0;
+  const streak = stats.sequenciaAtual || 0;
+  const total = stats.totalEconomizado || 0;
+  return {
+    title: t('shareTitleText', { days: daysLabel(dias) }),
+    text: t('shareBody', { days: daysLabel(dias), total: money(total), streak: streakLabel(streak) }),
+  };
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function makeShareCanvas() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext('2d');
+  const dias = stats.daysWithoutItem || 0;
+  const streak = stats.sequenciaAtual || 0;
+  const total = stats.totalEconomizado || 0;
+  const mes = stats.economizadoMes || 0;
+
+  const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+  bg.addColorStop(0, '#07100b');
+  bg.addColorStop(.55, '#0a0a0a');
+  bg.addColorStop(1, '#102016');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1080, 1350);
+
+  ctx.globalAlpha = .18;
+  ctx.fillStyle = '#00c864';
+  ctx.beginPath(); ctx.arc(920, 130, 360, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = .1;
+  ctx.beginPath(); ctx.arc(120, 1120, 300, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  ctx.strokeStyle = 'rgba(0,200,100,.28)';
+  ctx.lineWidth = 3;
+  drawRoundedRect(ctx, 58, 58, 964, 1234, 48);
+  ctx.stroke();
+
+  ctx.fillStyle = '#f0f0f0';
+  ctx.font = '800 48px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+  ctx.fillText(t('appTitle'), 100, 148);
+  ctx.fillStyle = '#7e8f86';
+  ctx.font = '700 28px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+  ctx.fillText(t('tagline'), 100, 190);
+
+  ctx.fillStyle = '#00c864';
+  ctx.font = '900 300px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(String(dias), 540, 555);
+  ctx.fillStyle = '#f0f0f0';
+  ctx.font = '900 72px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+  ctx.fillText(dias === 1 ? t('canvasDaysSingular') : t('canvasDaysPlural'), 540, 645);
+
+  ctx.fillStyle = 'rgba(0,200,100,.12)';
+  drawRoundedRect(ctx, 170, 705, 740, 108, 54);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,200,100,.45)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#00c864';
+  ctx.font = '800 38px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+  ctx.fillText(t('canvasStreak', { streak: streakLabel(streak) }), 540, 774);
+
+  const cards = [
+    [t('canvasSaved'), money(total)],
+    [t('thisMonth'), money(mes)],
+    [t('canvasBest'), daysLabel(stats.melhorSequencia || streak)],
+  ];
+  ctx.textAlign = 'left';
+  cards.forEach((item, index) => {
+    const x = 100 + index * 300;
+    ctx.fillStyle = '#141414';
+    drawRoundedRect(ctx, x, 890, 260, 170, 28);
+    ctx.fill();
+    ctx.strokeStyle = '#252525';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#7e8f86';
+    ctx.font = '700 25px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+    ctx.fillText(item[0], x + 28, 946);
+    ctx.fillStyle = index === 2 ? '#f0f0f0' : '#00c864';
+    ctx.font = '900 43px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+    ctx.fillText(item[1], x + 28, 1018);
+  });
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#7e8f86';
+  ctx.font = '700 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+  ctx.fillText(t('canvasPersonal'), 540, 1195);
+  ctx.fillStyle = '#00c864';
+  ctx.font = '900 34px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+  ctx.fillText(t('canvasFooter'), 540, 1242);
+
+  return canvas;
+}
+
+function openShareModal() {
+  const share = getShareCopy();
+  document.getElementById('share-text').textContent = share.text;
+  document.getElementById('share-preview').src = makeShareCanvas().toDataURL('image/png');
+  openModal('modal-share');
+}
+
+function challengeFilename() {
+  const dias = stats.daysWithoutItem || 0;
+  return 'energy-challenge-' + dias + '-days.png';
+}
+
+async function getShareFile() {
+  const canvas = makeShareCanvas();
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  return new File([blob], challengeFilename(), { type: 'image/png' });
+}
+
+async function shareChallengeImage() {
+  const share = getShareCopy();
+  try {
+    const file = await getShareFile();
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ title: share.title, text: share.text, files: [file] });
+      return;
+    }
+  } catch {}
+  downloadChallengeImage(false);
+  toast(t('shareFallbackToast'), 'ok');
+}
+
+function downloadChallengeImage(showToast = true) {
+  const a = document.createElement('a');
+  a.href = makeShareCanvas().toDataURL('image/png');
+  a.download = challengeFilename();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (showToast) toast(t('imageDownloaded'), 'ok');
+}
+
+function tweetChallenge() {
+  const share = getShareCopy();
+  const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(share.text);
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/* ─── Modais ─── */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target===o) o.classList.remove('open'); });
+});
+
+/* ─── Navegação ─── */
+function goTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${tab}`).classList.add('active');
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+  document.getElementById('fab').style.display = tab==='goals' ? 'flex' : 'none';
+  if (tab==='history') renderCal();
+  if (tab==='goals')   loadGoals();
+}
+
+/* ─── Stats ─── */
+async function loadStats() {
+  const r = await apiFetch(`${API}/stats`);
+  if (!r?.ok) return;
+  stats = await r.json();
+  applyStats();
+}
+
+function applyStats() {
+  const total = stats.totalEconomizado || 0;
+  const mes   = stats.economizadoMes  || 0;
+  const meta  = stats.metaMensal      || DEFAULT_META;
+  itemPrice = positiveNumber(stats.itemPrice, itemPrice);
+  const pct   = Math.min(100,(mes/meta)*100);
+  const falta = Math.max(0, meta-mes);
+
+  document.getElementById('hdr-total').textContent  = money(total);
+  document.getElementById('hero-total').textContent = money(total);
+  document.getElementById('h-dias').textContent     = stats.daysWithoutItem || 0;
+  document.getElementById('h-items').textContent    = stats.totalItems  || 0;
+  document.getElementById('h-streak').textContent   = stats.sequenciaAtual || 0;
+  document.getElementById('s-streak').textContent   = stats.sequenciaAtual || 0;
+  document.getElementById('s-best').textContent     = stats.melhorSequencia|| 0;
+  document.getElementById('s-dias').textContent     = stats.daysWithoutItem || 0;
+
+  document.getElementById('prog-pct').textContent   = `${Math.round(pct)}%`;
+  document.getElementById('prog-fill').style.width  = `${pct}%`;
+  if (pct>=100) document.getElementById('prog-fill').classList.add('full');
+  document.getElementById('prog-meta-name').textContent = t('goalMonthly', { amount: money(meta) });
+  document.getElementById('prog-vals').textContent  = t('savedAmount', { amount: money(mes) });
+  document.getElementById('prog-rest').textContent  = falta>0 ? t('remainingAmount', { amount: money(falta) }) : t('goalReached');
+  document.getElementById('g-mes').textContent      = money(mes);
+  document.getElementById('g-mes-sub').textContent  = t('ofMonthlyGoal', { amount: money(meta) });
+
+  if (goals.length) renderGoals();
+}
+
+/* ─── Today ─── */
+async function loadToday() {
+  const r = await apiFetch(`${API}/today`);
+  if (!r) return;
+  todayRec = r.ok ? await r.json() : null;
+  renderToday();
+}
+
+function renderToday() {
+  const d = new Date();
+  document.getElementById('today-label').textContent =
+    d.toLocaleDateString(locale(),{weekday:'long',day:'numeric',month:'long'});
+  const el = document.getElementById('today-content');
+  if (!todayRec) {
+    el.innerHTML = `<div class="btn-grid">
+      <button class="btn-day btn-ok" onclick="registerDay(false)"><span class="ico">💪</span>${t('noItemTodayButton')}</button>
+      <button class="btn-day btn-ng" onclick="openQtyModal()"><span class="ico">🥤</span>${t('hadItemTodayButton')}</button>
+    </div>`;
+  } else if (!todayRec.used_item) {
+    el.innerHTML = `<div class="status-row">
+      <div class="status-ico sico-green">💪</div>
+      <div><div class="status-title sc-green">${t('noItemTodayTitle')}</div><div class="status-desc">${t('savedTodayDesc', { amount: money(recordSavings(todayRec)) })}</div></div>
+    </div><button class="btn-edit" onclick="resetToday()">${t('editRecord')}</button>`;
+  } else {
+    const q = parseInt(todayRec.quantidade)||1;
+    el.innerHTML = `<div class="status-row">
+      <div class="status-ico sico-red">🥤</div>
+      <div><div class="status-title sc-red">${t('hadItemTodayTitle', { count: q, item: itemName(q) })}</div><div class="status-desc">${t('tryAgainTomorrow')}</div></div>
+    </div><button class="btn-edit" onclick="resetToday()">${t('editRecord')}</button>`;
+  }
+}
+
+function resetToday() { todayRec = null; renderToday(); }
+
+function openQtyModal(data=todayISO()) {
+  editDate = data;
+  qtyN = 1;
+  document.getElementById('qty-title').textContent = data === todayISO()
+    ? t('qtyTodayTitle', { item: itemName(2) })
+    : t('qtyDateTitle', { item: itemName(2), date: dateLabel(data) });
+  document.getElementById('qty-val').textContent  = 1;
+  document.getElementById('qty-cost').textContent = money(itemPrice);
+  openModal('modal-qty');
+}
+function chgQty(d) {
+  qtyN = Math.max(1,Math.min(10,qtyN+d));
+  document.getElementById('qty-val').textContent  = qtyN;
+  document.getElementById('qty-cost').textContent = money(qtyN*itemPrice);
+}
+function confirmEnergyDrink() { closeModal('modal-qty'); registerDay(true,qtyN,editDate || todayISO()); }
+
+function openDayEditor(ds) {
+  editDate = ds;
+  const rec = calRecs[ds];
+  document.getElementById('day-title').textContent = t('editDateTitle', { date: dateLabel(ds) });
+  let current = t('noRecordForDay');
+  if (rec) {
+    const tomou = !!rec.used_item, q = parseInt(rec.quantidade)||1;
+    current = tomou ? t('currentHadItem', { count: q, item: itemName(q) }) : t('currentNoItem', { amount: money(recordSavings(rec)) });
+  }
+  document.getElementById('day-current').innerHTML = `<p>${current}</p>`;
+  openModal('modal-day');
+}
+
+function saveEditedDay(tomou) {
+  closeModal('modal-day');
+  if (tomou) return openQtyModal(editDate);
+  return registerDay(false,0,editDate);
+}
+
+async function registerDay(tomou, qty=0, data=todayISO()) {
+  const r = await apiFetch(`${API}/registros`,{method:'POST',body:JSON.stringify({used_item:tomou,quantidade:qty,data})});
+  if (!r?.ok) return toast(t('saveError'),'err');
+  const saved = await r.json();
+  if (data === todayISO()) { todayRec = saved; renderToday(); }
+  await loadStats();
+  if (document.getElementById('tab-history').classList.contains('active')) await renderCal();
+  const suffix = data === todayISO() ? '' : ` ${t('onDate', { date: dateLabel(data) })}`;
+  toast(tomou
+    ? t('itemRegistered', { count: qty, item: itemName(qty), suffix })
+    : t('savedDayToast', { amount: money(recordSavings(saved)), suffix }),'ok');
+}
+
+/* ─── Calendário ─── */
+async function renderCal() {
+  const yr=calMonth.getFullYear(), mo=calMonth.getMonth();
+  const mesStr=`${yr}-${p2(mo+1)}`;
+  document.getElementById('mnav-title').textContent =
+    calMonth.toLocaleDateString(locale(),{month:'long',year:'numeric'});
+
+  calRecs={};
+  const recs=calRecs;
+  try {
+    const r = await apiFetch(`${API}/registros?mes=${mesStr}`);
+    if (r?.ok) { const d=await r.json(); d.forEach(x=>{recs[String(x.data).substring(0,10)]=x;}); }
+  } catch(e){}
+
+  const grid=document.getElementById('cal-grid');
+  grid.innerHTML='';
+  t('calendarHeads').forEach(h=>{const e=document.createElement('div');e.className='cal-head';e.textContent=h;grid.appendChild(e);});
+
+  const firstDay=new Date(yr,mo,1).getDay(), diasMes=new Date(yr,mo+1,0).getDate(), hoje=todayISO();
+  for(let i=0;i<firstDay;i++){const e=document.createElement('div');e.className='cal-day';grid.appendChild(e);}
+  for(let d=1;d<=diasMes;d++){
+    const ds=`${yr}-${p2(mo+1)}-${p2(d)}`, el=document.createElement('div');
+    el.className='cal-day';
+    if(ds===hoje) el.classList.add('is-today');
+    if(ds>hoje){el.classList.add('future');el.textContent=d;}
+    else{
+      const rec=recs[ds];
+      el.onclick=()=>openDayEditor(ds);
+      el.title=t('editThisDayTitle');
+      if(rec){el.classList.add(rec.used_item?'ng':'ok');el.innerHTML=`<span>${d}</span><div class="cal-dot"></div>`;}
+      else{el.classList.add('no-rec');el.textContent=d;}
+    }
+    grid.appendChild(el);
+  }
+  renderHistList(recs,yr,mo,diasMes,hoje);
+}
+
+function renderHistList(recs,yr,mo,diasMes,hoje){
+  const el=document.getElementById('hist-list'), items=[];
+  for(let d=diasMes;d>=1;d--){const ds=`${yr}-${p2(mo+1)}-${p2(d)}`;if(ds>hoje)continue;items.push({ds,rec:recs[ds]});}
+  if(!items.length){el.innerHTML=`<div class="empty"><p>${t('emptyMonth')}</p></div>`;return;}
+  el.innerHTML=items.map(({ds,rec})=>{
+    const dt=new Date(ds+'T12:00:00');
+    const label=dt.toLocaleDateString(locale(),{weekday:'short',day:'numeric',month:'short'});
+    if(!rec) return `<div class="hist-item" onclick="openDayEditor('${ds}')"><div class="hist-dot hd-gray"></div><div class="hist-info"><div class="hist-date">${label}</div><div class="hist-status">${t('notRecorded')}</div></div><div class="hist-val zero">—</div></div>`;
+    const tomou=rec.used_item, q=parseInt(rec.quantidade)||1;
+    const status=tomou?`${q} ${itemName(q)}`:t('historyNoItem');
+    const val=parseFloat(rec.economizado);
+    return `<div class="hist-item" onclick="openDayEditor('${ds}')"><div class="hist-dot ${tomou?'hd-red':'hd-green'}"></div><div class="hist-info"><div class="hist-date">${label}</div><div class="hist-status">${status}</div></div><div class="hist-val ${val>0?'':'zero'}">${val>0?money(val):'—'}</div></div>`;
+  }).join('');
+}
+
+function changeMonth(d){calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+d,1);renderCal();}
+
+/* ─── Goals ─── */
+async function loadGoals(){
+  const r=await apiFetch(`${API}/metas`);
+  if(!r?.ok) return;
+  goals=await r.json(); renderGoals();
+}
+
+function renderGoals(){
+  const mes=stats.economizadoMes||0;
+  const el=document.getElementById('goals-list');
+  if(!goals.length){el.innerHTML=`<div class="empty"><div class="ei">🎯</div><p>${t('emptyGoals')}</p></div>`;return;}
+  const ativas=goals.filter(g=>!g.concluida), feitas=goals.filter(g=>g.concluida);
+  let html='';
+  if(ativas.length) html+=ativas.map(g=>goalCard(g,mes)).join('');
+  if(feitas.length) html+=`<div class="sec-title" style="margin-top:16px">${t('completed')}</div>`+feitas.map(g=>goalCard(g,mes)).join('');
+  el.innerHTML=html;
+  if(ativas.length){
+    const meta=ativas[0].valor_alvo;
+    document.getElementById('g-mes-sub').textContent=t('ofMonthlyGoal', { amount: money(meta) });
+    document.getElementById('prog-meta-name').textContent=t('goalMonthly', { amount: money(meta) });
+    const pct=Math.min(100,(mes/meta)*100), falta=Math.max(0,meta-mes);
+    document.getElementById('prog-pct').textContent=`${Math.round(pct)}%`;
+    document.getElementById('prog-fill').style.width=`${pct}%`;
+    document.getElementById('prog-rest').textContent=falta>0?t('remainingAmount', { amount: money(falta) }):t('goalReached');
+  }
+}
+
+function goalCard(g, mesSaved){
+  const pct=Math.min(100,(mesSaved/g.valor_alvo)*100);
+  const falta=Math.max(0,g.valor_alvo-mesSaved);
+  const dias=Math.ceil(falta/itemPrice);
+  const isDefault=g.id===1;
+  const nome=escapeHtml(g.nome);
+  const descricao=escapeHtml(g.descricao);
+  return `<div class="goal-card ${g.concluida?'done':''}">
+    <div class="goal-actions">
+      <div class="btn-ico" onclick="editGoal(${g.id})">✏️</div>
+      ${!isDefault?`<div class="btn-ico" onclick="delGoal(${g.id})">🗑️</div>`:''}
+    </div>
+    <div class="goal-hdr">
+      <div class="goal-ico">${g.icone||'🎯'}</div>
+      <div style="flex:1;min-width:0">
+        <div class="goal-name-row">
+          <span class="goal-name">${nome}</span>
+          ${isDefault?`<span class="default-badge">${t('defaultBadge')}</span>`:''}
+        </div>
+        ${descricao?`<div class="goal-desc">${descricao}</div>`:''}
+      </div>
+    </div>
+    <div class="goal-prog-row">
+      <div class="goal-saved">${money(mesSaved)}</div>
+      <div class="goal-target">${t('thisMonthTarget', { amount: money(g.valor_alvo) })}</div>
+    </div>
+    <div class="prog-bar"><div class="prog-fill ${pct>=100?'full':''}" style="width:${pct}%"></div></div>
+    <div class="goal-foot">
+      <span>${t('percentReached', { pct: Math.round(pct) })}</span>
+      <span>${pct>=100?t('monthlyGoalComplete'):t('remainingDays', { amount: money(falta), days: dias })}</span>
+    </div>
+    ${pct>=100&&!g.concluida?`<button class="goal-complete-btn" onclick="markDone(${g.id})">${t('markMonthDone')}</button>`:''}
+  </div>`;
+}
+
+function openGoalModal(id=null){
+  editGoalId=id; selIcon='🎯';
+  document.getElementById('g-nome').value='';
+  document.getElementById('g-valor').value='';
+  document.getElementById('goal-modal-title').textContent=id?t('editGoalTitle'):t('newGoalTitle');
+  if(id){const g=goals.find(x=>x.id===id);if(g){document.getElementById('g-nome').value=g.nome;document.getElementById('g-valor').value=g.valor_alvo;selIcon=g.icone||'🎯';}}
+  document.getElementById('icon-grid').innerHTML=ICONS.map(ic=>`<div class="icon-opt ${ic===selIcon?'sel':''}" onclick="pickIcon('${ic}')">${ic}</div>`).join('');
+  openModal('modal-goal');
+}
+function editGoal(id){openGoalModal(id);}
+function pickIcon(ic){selIcon=ic;document.querySelectorAll('.icon-opt').forEach(el=>el.classList.toggle('sel',el.textContent===ic));}
+
+async function saveGoal(){
+  const nome=document.getElementById('g-nome').value.trim();
+  const valor=parseFloat(document.getElementById('g-valor').value);
+  if(!nome) return toast(t('goalNameRequired'),'err');
+  if(!valor||valor<=0) return toast(t('validValueRequired'),'err');
+  const body={nome,valor_alvo:valor,icone:selIcon,mensal:1};
+  let r;
+  if(editGoalId){const g=goals.find(x=>x.id===editGoalId);r=await apiFetch(`${API}/metas/${editGoalId}`,{method:'PUT',body:JSON.stringify({...g,...body})});}
+  else{r=await apiFetch(`${API}/metas`,{method:'POST',body:JSON.stringify(body)});}
+  if(!r?.ok) return toast(t('saveError'),'err');
+  closeModal('modal-goal'); await loadGoals();
+  toast(editGoalId?t('goalUpdated'):t('goalCreated'),'ok');
+}
+
+async function delGoal(id){
+  if(!confirm(t('deleteGoalConfirm'))) return;
+  await apiFetch(`${API}/metas/${id}`,{method:'DELETE'});
+  await loadGoals(); toast(t('goalDeleted'));
+}
+
+async function markDone(id){
+  const g=goals.find(x=>x.id===id);
+  await apiFetch(`${API}/metas/${id}`,{method:'PUT',body:JSON.stringify({...g,concluida:true})});
+  await loadGoals(); toast(t('monthCompleted'),'ok');
+}
+
+/* ─── Init ─── */
+async function init(){
+  applyTranslations();
+  renderToday();
+  await loadSettings();
+  await Promise.all([loadStats(),loadToday()]);
+  await loadGoals();
+}
+
+applyTranslations();
+if(getToken()){showApp();}
+</script>
+</body>
+</html>

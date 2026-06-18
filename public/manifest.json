@@ -1,0 +1,13 @@
+{
+  "name": "Energy Challenge",
+  "short_name": "Energy Challenge",
+  "description": "Skip energy drinks, build better habits",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
